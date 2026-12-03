@@ -3,6 +3,8 @@ import { FILTERS } from "./filters.js";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const DISCOVERY_TIMEOUT_MS = 10 * 1000;
+// This also covers registry entries that fetch an aggregate, all-provider catalog.
+const MAX_CATALOG_BODY_BYTES = 16 * 1024 * 1024;
 
 function discoveryError(message, status) {
   return Object.assign(new Error(message), { status });
@@ -18,12 +20,38 @@ function trustedUrl(value) {
   }
 }
 
+async function readCatalogJson(response, maxBodyBytes) {
+  if (!response.body) throw new Error("Missing catalog body");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0;
+  let json = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      // Count the decoded HTTP body bytes, not a possibly absent or inaccurate header.
+      bytes += value.byteLength;
+      if (bytes > maxBodyBytes) throw new Error("Catalog body exceeds the byte limit");
+      json += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(json + decoder.decode());
+  } catch (error) {
+    reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function createModelDiscovery({
   registry = REGISTRY,
   fetchImpl = globalThis.fetch,
   now = () => Date.now(),
   cacheTtlMs = CACHE_TTL_MS,
   timeoutMs = DISCOVERY_TIMEOUT_MS,
+  maxBodyBytes = MAX_CATALOG_BODY_BYTES,
 } = {}) {
   const cache = new Map();
   const inFlight = new Map();
@@ -47,8 +75,11 @@ export function createModelDiscovery({
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetchImpl(url, { signal: controller.signal, redirect: "error" });
-      if (!response.ok) return unavailable;
-      const payload = await response.json();
+      if (!response.ok) {
+        response.body?.cancel().catch(() => {});
+        return unavailable;
+      }
+      const payload = await readCatalogJson(response, maxBodyBytes);
       const raw = payload?.data ?? payload?.models ?? payload;
       if (!Array.isArray(raw)) return unavailable;
       return { data: filter(raw), catalogStatus: "ok", source, fetchedAt: new Date(now()).toISOString() };
