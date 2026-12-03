@@ -453,6 +453,9 @@ export async function GET(request, { params }) {
       if (connection.provider !== "nvidia") {
         return NextResponse.json({ error: "Selected connection is not NVIDIA" }, { status: 400 });
       }
+      if (connection.isActive === false) {
+        return NextResponse.json({ error: "Selected NVIDIA connection is disabled" }, { status: 400 });
+      }
       return getNvidiaConnectionCatalog(connection);
     }
 

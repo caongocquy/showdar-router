@@ -66,6 +66,23 @@ describe("NVIDIA account model catalog", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("never sends a saved key from a disabled connection", async () => {
+    getProviderConnectionById.mockResolvedValue({ ...conn, isActive: false });
+    const fetch = vi.fn(async () => Response.json({ data: [] }));
+    vi.stubGlobal("fetch", fetch);
+    expect((await load()).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("cancels an unsuccessful upstream response without reading its body", async () => {
+    getProviderConnectionById.mockResolvedValue(conn);
+    const cancel = vi.fn();
+    const body = new ReadableStream({ cancel });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 503 })));
+    expect((await load()).status).toBe(502);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it("renders a separate manual NVIDIA listing, never a suggested free-model catalog", () => {
     const page = fs.readFileSync("src/app/(dashboard)/dashboard/providers/[id]/page.js", "utf8");
     const catalog = fs.readFileSync("src/app/(dashboard)/dashboard/providers/[id]/NvidiaCatalog.js", "utf8");

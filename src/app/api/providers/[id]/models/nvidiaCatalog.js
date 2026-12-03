@@ -2,7 +2,11 @@ const SOURCE = "https://integrate.api.nvidia.com/v1/models";
 const MAX_BYTES = 1024 * 1024;
 
 async function readListing(response) {
-  if (!response.ok || !response.body) throw new Error("Unavailable catalog");
+  if (!response.ok) {
+    response.body?.cancel().catch(() => {});
+    throw new Error("Unavailable catalog");
+  }
+  if (!response.body) throw new Error("Unavailable catalog");
   const reader = response.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let length = 0;
