@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { FILTERS } from "../../src/app/api/providers/suggested-models/filters.js";
 import { createModelDiscovery } from "../../src/app/api/providers/suggested-models/service.js";
 import { GET } from "../../src/app/api/providers/suggested-models/route.js";
-import { fetchSuggestedModels } from "../../src/shared/utils/providerModelsFetcher.js";
+import { fetchSuggestedModels, filterSuggestedModelsByContext } from "../../src/shared/utils/providerModelsFetcher.js";
 
 const jsonResponse = (value, status = 200) => new Response(JSON.stringify(value), {
   status,
@@ -213,6 +213,29 @@ describe("provider model discovery", () => {
     expect(await discovery.discover("openrouter")).toMatchObject({ catalogStatus: "unavailable", data: [] });
     expect(first.data).toHaveLength(3);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("lets users opt into an inclusive minimum without dropping unknown contexts by default", () => {
+    const models = [
+      { id: "short", contextLength: 199999 },
+      { id: "boundary", contextLength: 200000 },
+      { id: "long", contextLength: 1000000 },
+      { id: "unknown" },
+      { id: "invalid", contextLength: "300000" },
+    ];
+    expect(filterSuggestedModelsByContext(models, 0)).toEqual(models);
+    expect(filterSuggestedModelsByContext(models, 200000)).toEqual(models.slice(1, 3));
+    expect(filterSuggestedModelsByContext(models, 2000000)).toEqual([]);
+    expect(models).toHaveLength(5);
+  });
+
+  it("applies context choice only to the suggested models, without a new provider request", () => {
+    const page = fs.readFileSync("src/app/(dashboard)/dashboard/providers/[id]/page.js", "utf8");
+    expect(page).toContain("setMinSuggestedContext(0)");
+    expect(page).toContain("filterSuggestedModelsByContext(notAdded, minSuggestedContext)");
+    expect(page).toContain("Any context length");
+    expect(page).toContain("No suggestions match this context filter.");
+    expect(page).not.toContain("fetchSuggestedModels(providerId,");
   });
 
   it("uses providerId-only client requests and corrected UI copy", () => {

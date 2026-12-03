@@ -12,7 +12,7 @@ import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { translate } from "@/i18n/runtime";
-import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
+import { fetchSuggestedModels, filterSuggestedModelsByContext } from "@/shared/utils/providerModelsFetcher";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
 import ModelRow from "./ModelRow";
 import PassthroughModelsSection from "./PassthroughModelsSection";
@@ -69,6 +69,7 @@ export default function ProviderDetailPage() {
   const [thinkingMode, setThinkingMode] = useState("auto");
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {} });
   const [suggestedCatalog, setSuggestedCatalog] = useState(null);
+  const [minSuggestedContext, setMinSuggestedContext] = useState(0);
   const suggestedModels = suggestedCatalog?.data ?? [];
   const [liveModels, setLiveModels] = useState([]);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
@@ -492,6 +493,7 @@ export default function ProviderDetailPage() {
   // Fetch suggested models from provider's public API (if configured)
   useEffect(() => {
     setSuggestedCatalog(null);
+    setMinSuggestedContext(0);
     if (!providerInfo?.modelsFetcher) return;
     let cancelled = false;
     fetchSuggestedModels(providerId).then((catalog) => {
@@ -1215,11 +1217,29 @@ export default function ProviderDetailPage() {
             (m) => !addedFullModels.has(`${providerStorageAlias}/${m.id}`) && !hardcodedIds.has(m.id)
           );
           if (notAdded.length === 0) return null;
+          const visible = filterSuggestedModelsByContext(notAdded, minSuggestedContext);
           return (
             <div className="w-full mt-2">
               <p className="text-xs text-text-muted mb-2">Suggested free models:</p>
+              <label className="mb-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                {translate("Minimum advertised context")}
+                <select
+                  value={minSuggestedContext}
+                  onChange={(event) => setMinSuggestedContext(Number(event.target.value))}
+                  className="min-h-11 rounded-lg border border-black/10 bg-surface-2 px-2 text-text-main focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10"
+                >
+                  <option value={0}>{translate("Any context length")}</option>
+                  <option value={32000}>{translate("32k tokens or more")}</option>
+                  <option value={64000}>{translate("64k tokens or more")}</option>
+                  <option value={128000}>{translate("128k tokens or more")}</option>
+                  <option value={200000}>{translate("200k tokens or more")}</option>
+                </select>
+              </label>
+              {visible.length === 0 && (
+                <p role="status" className="mb-2 text-xs text-text-muted">{translate("No suggestions match this context filter.")}</p>
+              )}
               <div className="flex flex-wrap gap-2">
-                {notAdded.map((m) => (
+                {visible.map((m) => (
                   <button
                     key={m.id}
                     onClick={async () => {

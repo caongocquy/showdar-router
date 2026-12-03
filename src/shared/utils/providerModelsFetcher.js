@@ -21,3 +21,11 @@ export async function fetchSuggestedModels(providerId) {
     return unavailable;
   }
 }
+
+/** Filter displayed suggestions using only advertised context lengths. */
+export function filterSuggestedModelsByContext(models, minimumTokens) {
+  if (!minimumTokens) return models;
+  return models.filter(({ contextLength }) =>
+    Number.isSafeInteger(contextLength) && contextLength >= minimumTokens
+  );
+}
