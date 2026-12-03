@@ -1,3 +1,4 @@
+import { getNvidiaConnectionCatalog } from "./nvidiaCatalog.js";
 import { NextResponse } from "next/server";
 import { getProviderConnectionById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
@@ -446,6 +447,16 @@ export async function GET(request, { params }) {
 
     if (!connection) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+    }
+
+    if (new URL(request.url).searchParams.get("view") === "nvidia-catalog") {
+      if (connection.provider !== "nvidia") {
+        return NextResponse.json({ error: "Selected connection is not NVIDIA" }, { status: 400 });
+      }
+      if (connection.isActive === false) {
+        return NextResponse.json({ error: "Selected NVIDIA connection is disabled" }, { status: 400 });
+      }
+      return getNvidiaConnectionCatalog(connection);
     }
 
     if (isOpenAICompatibleProvider(connection.provider)) {
