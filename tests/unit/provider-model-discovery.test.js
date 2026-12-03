@@ -215,6 +215,56 @@ describe("provider model discovery", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it("cancels an oversized catalog stream and retries rather than caching an apparent empty result", async () => {
+    const encode = new TextEncoder();
+    const payload = encode.encode(JSON.stringify({ data: [], extra: "x".repeat(600) }));
+    const cancel = vi.fn();
+    let position = 0;
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (position >= payload.length) { controller.close(); return; }
+        controller.enqueue(payload.subarray(position, position + 320));
+        position += 320;
+      },
+      cancel,
+    }, { highWaterMark: 0 });
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response(stream, { headers: { "Content-Length": "50" } }))
+      .mockResolvedValueOnce(jsonResponse({ data: [] }));
+    const discovery = createModelDiscovery({ registry, fetchImpl, maxBodyBytes: 512 });
+
+    expect(await discovery.discover("openrouter")).toEqual({
+      data: [], catalogStatus: "unavailable", source: "openrouter.ai", fetchedAt: null,
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(await discovery.discover("openrouter")).toMatchObject({ catalogStatus: "ok", data: [] });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts an exact byte limit and decodes UTF-8 split across stream chunks", async () => {
+    const first = new TextEncoder().encode('{"data":[],"extra":"');
+    const rest = new TextEncoder().encode('é"}');
+    const body = () => new ReadableStream({ start(controller) {
+      controller.enqueue(Uint8Array.from([...first, rest[0]]));
+      controller.enqueue(rest.subarray(1));
+      controller.close();
+    } });
+    const exact = first.length + rest.length;
+    const fetchImpl = vi.fn(async () => new Response(body()));
+    const accepted = createModelDiscovery({ registry, fetchImpl, maxBodyBytes: exact });
+    const rejected = createModelDiscovery({ registry, fetchImpl, maxBodyBytes: exact - 1 });
+    expect(await accepted.discover("openrouter")).toMatchObject({ catalogStatus: "ok" });
+    expect(await rejected.discover("openrouter")).toMatchObject({ catalogStatus: "unavailable" });
+  });
+
+  it("cancels unsuccessful catalog responses without reading provider error bodies", async () => {
+    const cancel = vi.fn();
+    const fetchImpl = vi.fn(async () => new Response(new ReadableStream({ cancel }), { status: 500 }));
+    const discovery = createModelDiscovery({ registry, fetchImpl });
+    expect(await discovery.discover("openrouter")).toMatchObject({ catalogStatus: "unavailable" });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it("lets users opt into an inclusive minimum without dropping unknown contexts by default", () => {
     const models = [
       { id: "short", contextLength: 199999 },
