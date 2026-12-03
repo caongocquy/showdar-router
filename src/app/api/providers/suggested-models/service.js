@@ -41,16 +41,19 @@ export function createModelDiscovery({
     if (!url) throw discoveryError("Invalid provider model discovery configuration", 500);
     if (!filter) throw discoveryError("Unsupported provider model discovery", 400);
 
+    const source = new URL(url).hostname;
+    const unavailable = { data: [], catalogStatus: "unavailable", source, fetchedAt: null };
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetchImpl(url, { signal: controller.signal, redirect: "error" });
-      if (!response.ok) return { data: [], cacheable: false };
+      if (!response.ok) return unavailable;
       const payload = await response.json();
       const raw = payload?.data ?? payload?.models ?? payload;
-      return { data: filter(Array.isArray(raw) ? raw : []), cacheable: true };
+      if (!Array.isArray(raw)) return unavailable;
+      return { data: filter(raw), catalogStatus: "ok", source, fetchedAt: new Date(now()).toISOString() };
     } catch {
-      return { data: [], cacheable: false };
+      return unavailable;
     } finally {
       clearTimeout(timeout);
     }
@@ -65,13 +68,13 @@ export function createModelDiscovery({
     const timestamp = now();
     cleanExpired(timestamp);
     const cached = cache.get(providerId);
-    if (cached) return cached.data;
+    if (cached) return cached.result;
     if (inFlight.has(providerId)) return inFlight.get(providerId);
 
     const request = fetchProvider(provider)
-      .then(({ data, cacheable }) => {
-        if (cacheable) cache.set(providerId, { data, expiresAt: now() + cacheTtlMs });
-        return data;
+      .then((result) => {
+        if (result.catalogStatus === "ok") cache.set(providerId, { result, expiresAt: now() + cacheTtlMs });
+        return result;
       })
       .finally(() => inFlight.delete(providerId));
     inFlight.set(providerId, request);

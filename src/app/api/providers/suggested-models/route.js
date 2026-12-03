@@ -12,7 +12,7 @@ export async function GET(request) {
   }
 
   try {
-    return NextResponse.json({ data: await modelDiscovery.discover(providerId) });
+    return NextResponse.json(await modelDiscovery.discover(providerId));
   } catch (error) {
     return NextResponse.json({ error: error.message || "Model discovery unavailable" }, { status: error.status || 500 });
   }

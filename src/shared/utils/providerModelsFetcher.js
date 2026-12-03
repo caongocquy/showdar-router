@@ -4,18 +4,20 @@
 /**
  * Fetch suggested models for a provider through the trusted server registry.
  * @param {string} providerId
- * @returns {Promise<Array<{ id: string, name: string, contextLength?: number }>>}
+ * @returns {Promise<{ data: Array<{ id: string, name: string, contextLength?: number }>, catalogStatus: "ok"|"unavailable", source: string|null, fetchedAt: string|null }>}
  */
 export async function fetchSuggestedModels(providerId) {
-  if (!providerId) return [];
+  const unavailable = { data: [], catalogStatus: "unavailable", source: null, fetchedAt: null };
+  if (!providerId) return unavailable;
 
   try {
     const params = new URLSearchParams({ providerId });
     const res = await fetch(`/api/providers/suggested-models?${params}`);
-    if (!res.ok) return [];
+    if (!res.ok) return unavailable;
     const json = await res.json();
-    return json.data ?? [];
+    if (!Array.isArray(json?.data) || !["ok", "unavailable"].includes(json.catalogStatus)) return unavailable;
+    return json;
   } catch {
-    return [];
+    return unavailable;
   }
 }

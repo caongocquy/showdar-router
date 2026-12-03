@@ -68,7 +68,8 @@ export default function ProviderDetailPage() {
   const [providerStickyLimit, setProviderStickyLimit] = useState("");
   const [thinkingMode, setThinkingMode] = useState("auto");
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {} });
-  const [suggestedModels, setSuggestedModels] = useState([]);
+  const [suggestedCatalog, setSuggestedCatalog] = useState(null);
+  const suggestedModels = suggestedCatalog?.data ?? [];
   const [liveModels, setLiveModels] = useState([]);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
@@ -490,13 +491,11 @@ export default function ProviderDetailPage() {
 
   // Fetch suggested models from provider's public API (if configured)
   useEffect(() => {
-    if (!providerInfo?.modelsFetcher) {
-      setSuggestedModels([]);
-      return;
-    }
+    setSuggestedCatalog(null);
+    if (!providerInfo?.modelsFetcher) return;
     let cancelled = false;
-    fetchSuggestedModels(providerId).then((data) => {
-      if (!cancelled) setSuggestedModels(data);
+    fetchSuggestedModels(providerId).then((catalog) => {
+      if (!cancelled) setSuggestedCatalog(catalog);
     });
     return () => { cancelled = true; };
   }, [providerId, providerInfo?.modelsFetcher]);
@@ -1191,6 +1190,18 @@ export default function ProviderDetailPage() {
             </span>
             {importingQoderModels ? translate("Fetching...") : translate("Fetch Qoder Models")}
           </button>
+        )}
+
+        {suggestedCatalog?.catalogStatus === "unavailable" && (
+          <p role="status" className="mt-2 text-xs text-text-muted">Catalog unavailable. Model availability is unverified.</p>
+        )}
+        {suggestedCatalog?.catalogStatus === "ok" && (
+          <p className="mt-2 text-xs text-text-muted">
+            Catalog: {suggestedCatalog.source} · Updated{" "}
+            <time dateTime={suggestedCatalog.fetchedAt}>{new Date(suggestedCatalog.fetchedAt).toLocaleString()}</time>.
+            {" "}{suggestedModels.length === 0 ? "No qualifying suggestions. " : ""}
+            Account access and quota are not verified.
+          </p>
         )}
 
         {/* Suggested models from provider API — show only models not yet added */}
