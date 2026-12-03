@@ -17,12 +17,13 @@ const registry = [
   { id: "without-models", category: "apikey" },
 ];
 
+const textOutput = { output_modalities: ["text"] };
 const openRouterModels = [
-  { id: "small", name: "Small", context_length: 199999, pricing: { prompt: "0", completion: "0" } },
-  { id: "prompt-paid", name: "Prompt paid", context_length: 500000, pricing: { prompt: "0.1", completion: "0" } },
-  { id: "completion-paid", name: "Completion paid", context_length: 500000, pricing: { prompt: "0", completion: "0.1" } },
-  { id: "large", name: "Large", context_length: 1000000, pricing: { prompt: "0", completion: "0" } },
-  { id: "minimum", name: "Minimum", context_length: 200000, pricing: { prompt: "0", completion: "0" } },
+  { id: "small", name: "Small", context_length: 199999, architecture: textOutput, pricing: { prompt: "0", completion: "0" } },
+  { id: "prompt-paid", name: "Prompt paid", context_length: 500000, architecture: textOutput, pricing: { prompt: "0.1", completion: "0" } },
+  { id: "completion-paid", name: "Completion paid", context_length: 500000, architecture: textOutput, pricing: { prompt: "0", completion: "0.1" } },
+  { id: "large", name: "Large", context_length: 1000000, architecture: textOutput, pricing: { prompt: "0", completion: "0" } },
+  { id: "minimum", name: "Minimum", context_length: 200000, architecture: textOutput, pricing: { prompt: "0", completion: "0" } },
 ];
 
 describe("provider model discovery", () => {
@@ -32,7 +33,24 @@ describe("provider model discovery", () => {
     expect(FILTERS["openrouter-free"](openRouterModels)).toEqual([
       { id: "large", name: "Large", contextLength: 1000000 },
       { id: "minimum", name: "Minimum", contextLength: 200000 },
+      { id: "small", name: "Small", contextLength: 199999 },
     ]);
+  });
+
+  it("does not recommend paid or unverified OpenRouter catalog entries as free", () => {
+    const pricing = { prompt: "0", completion: "0" };
+    const model = { id: "fixture", context_length: 1000000, architecture: textOutput, pricing };
+    expect(FILTERS["openrouter-free"]([
+      { ...model, id: "music", architecture: { output_modalities: ["text", "audio"] } },
+      { ...model, id: "missing-output", architecture: undefined },
+      { ...model, id: "paid-image", pricing: { ...pricing, image: "0.01" } },
+      { ...model, id: "paid-song", pricing: { ...pricing, song: "0.08" } },
+      { ...model, id: "paid-override", pricing: { ...pricing, overrides: [{ min_prompt_tokens: 200000, prompt: "0.1" }] } },
+      { ...model, id: "missing-price:free", pricing: null },
+      { ...model, id: "unknown-request-price", pricing: { ...pricing, request: null } },
+      { ...model, id: "tiny-but-paid", pricing: { ...pricing, request: "1e-999" } },
+      { ...model, id: "verified", pricing: { prompt: "0.000", completion: "0e-8", image: 0 } },
+    ])).toEqual([{ id: "verified", name: "verified", contextLength: 1000000 }]);
   });
 
   it("preserves OpenCode free, special, dead, and optional context metadata", () => {
@@ -65,7 +83,7 @@ describe("provider model discovery", () => {
     await expect(discovery.discover("openrouter", {
       url: "https://attacker.example/steal",
       type: "opencode-free",
-    })).resolves.toHaveLength(2);
+    })).resolves.toHaveLength(3);
     expect(fetchImpl).toHaveBeenCalledWith(
       "https://openrouter.ai/api/v1/models",
       expect.objectContaining({ signal: expect.any(AbortSignal), redirect: "error" })
@@ -156,7 +174,7 @@ describe("provider model discovery", () => {
     expect(await discovery.discover("openrouter")).toEqual([]);
     now = 10 * 60 * 1000 + 2;
     expect(await discovery.discover("openrouter")).toEqual([]);
-    expect(first).toHaveLength(2);
+    expect(first).toHaveLength(3);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
