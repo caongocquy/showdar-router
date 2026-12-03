@@ -17,18 +17,27 @@ function item(model) {
   return result;
 }
 
+function isZeroPrice(value) {
+  return value === 0 || (typeof value === "string" && /^0+(?:\.0+)?(?:e[+-]?\d+)?$/i.test(value));
+}
+
+function isFreeOpenRouterChatModel(model) {
+  const output = model?.architecture?.output_modalities;
+  const pricing = model?.pricing;
+  // Suggested models are added as LLMs. Non-text outputs may have prices not
+  // represented by the catalog's prompt and completion rates.
+  return Array.isArray(output) && output.length === 1 && output[0] === "text" &&
+    isZeroPrice(pricing?.prompt) && isZeroPrice(pricing?.completion) &&
+    Object.values(pricing).every(isZeroPrice);
+}
+
 export const FILTERS = {
   "openrouter-free": (models) =>
     models
-      .filter(
-        (m) =>
-          String(m.pricing?.prompt) === "0" &&
-          String(m.pricing?.completion) === "0" &&
-          contextLength(m) >= 200000
-      )
+      .filter(isFreeOpenRouterChatModel)
       .map(item)
       .filter(Boolean)
-      .sort((a, b) => b.contextLength - a.contextLength),
+      .sort((a, b) => (b.contextLength ?? 0) - (a.contextLength ?? 0)),
 
   "opencode-free": (models) =>
     models
