@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { FILTERS } from "../../src/app/api/providers/suggested-models/filters.js";
 import { createModelDiscovery } from "../../src/app/api/providers/suggested-models/service.js";
 import { GET } from "../../src/app/api/providers/suggested-models/route.js";
+import { fetchSuggestedModels } from "../../src/shared/utils/providerModelsFetcher.js";
 
 const jsonResponse = (value, status = 200) => new Response(JSON.stringify(value), {
   status,
@@ -27,7 +28,7 @@ const openRouterModels = [
 ];
 
 describe("provider model discovery", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it("normalizes and filters OpenRouter free models", () => {
     expect(FILTERS["openrouter-free"](openRouterModels)).toEqual([
@@ -80,15 +81,51 @@ describe("provider model discovery", () => {
     const fetchImpl = vi.fn(async (url) => jsonResponse({ data: openRouterModels }));
     const discovery = createModelDiscovery({ registry, fetchImpl });
 
-    await expect(discovery.discover("openrouter", {
+    const result = await discovery.discover("openrouter", {
       url: "https://attacker.example/steal",
       type: "opencode-free",
-    })).resolves.toHaveLength(3);
+    });
+    expect(result.catalogStatus).toBe("ok");
+    expect(result.data.map(({ id }) => id)).toEqual(["large", "minimum", "small"]);
     expect(fetchImpl).toHaveBeenCalledWith(
       "https://openrouter.ai/api/v1/models",
       expect.objectContaining({ signal: expect.any(AbortSignal), redirect: "error" })
     );
     expect(fetchImpl.mock.calls[0][0]).not.toContain("attacker.example");
+  });
+
+  it("keeps a verified empty catalog distinct from failure and preserves its refresh timestamp", async () => {
+    let now = 1000;
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ data: [] }))
+      .mockResolvedValueOnce(jsonResponse({ unexpected: [] }))
+      .mockResolvedValueOnce(jsonResponse({ data: [] }));
+    const discovery = createModelDiscovery({ registry, fetchImpl, now: () => now, cacheTtlMs: 50 });
+    await expect(discovery.discover("openrouter")).resolves.toEqual({
+      data: [], catalogStatus: "ok", source: "openrouter.ai", fetchedAt: "1970-01-01T00:00:01.000Z",
+    });
+    now = 1025;
+    expect((await discovery.discover("openrouter")).fetchedAt).toBe("1970-01-01T00:00:01.000Z");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    now = 1050;
+    await expect(discovery.discover("openrouter")).resolves.toEqual({
+      data: [], catalogStatus: "unavailable", source: "openrouter.ai", fetchedAt: null,
+    });
+    expect((await discovery.discover("openrouter")).catalogStatus).toBe("ok");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("lets the dashboard distinguish an unavailable catalog from an empty catalog", async () => {
+    const empty = { data: [], catalogStatus: "ok", source: "openrouter.ai", fetchedAt: "2026-12-03T00:00:00.000Z" };
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(empty))
+      .mockRejectedValueOnce(new Error("connection unavailable"));
+    vi.stubGlobal("fetch", fetchImpl);
+    await expect(fetchSuggestedModels("openrouter")).resolves.toEqual(empty);
+    await expect(fetchSuggestedModels("openrouter")).resolves.toMatchObject({
+      data: [], catalogStatus: "unavailable", fetchedAt: null,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith("/api/providers/suggested-models?providerId=openrouter");
   });
 
   it("does not fetch unknown or no-fetcher providers", async () => {
@@ -130,7 +167,7 @@ describe("provider model discovery", () => {
     const discovery = createModelDiscovery({ registry, fetchImpl });
     const pending = discovery.discover("openrouter");
     await vi.advanceTimersByTimeAsync(10000);
-    await expect(pending).resolves.toEqual([]);
+    await expect(pending).resolves.toMatchObject({ catalogStatus: "unavailable", data: [] });
     expect(signal.aborted).toBe(true);
   });
 
@@ -171,10 +208,10 @@ describe("provider model discovery", () => {
 
     const first = await discovery.discover("openrouter");
     now = 10 * 60 * 1000 + 1;
-    expect(await discovery.discover("openrouter")).toEqual([]);
+    expect(await discovery.discover("openrouter")).toMatchObject({ catalogStatus: "unavailable", data: [] });
     now = 10 * 60 * 1000 + 2;
-    expect(await discovery.discover("openrouter")).toEqual([]);
-    expect(first).toHaveLength(3);
+    expect(await discovery.discover("openrouter")).toMatchObject({ catalogStatus: "unavailable", data: [] });
+    expect(first.data).toHaveLength(3);
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
@@ -188,7 +225,7 @@ describe("provider model discovery", () => {
     expect(client).not.toContain("CACHE_TTL_MS");
     expect(page).toContain("fetchSuggestedModels(providerId)");
     expect(page).toContain("if (!providerInfo?.modelsFetcher)");
-    expect(page).toContain("setSuggestedModels([])");
+    expect(page).toContain("setSuggestedCatalog(null)");
     expect(page).toContain("Suggested free models:");
     expect(page).not.toContain("Suggested free models (≥200k context):");
   });
