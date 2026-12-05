@@ -26,6 +26,8 @@ http://127.0.0.1:21298/v1
 
 ## Quick Start
 
+Installing with npm requires Node.js 22.23.3 or later. Homebrew and portable bundles include Node.js.
+
 Install globally:
 
 ```bash

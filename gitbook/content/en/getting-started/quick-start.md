@@ -12,7 +12,7 @@ Get Showdar Router running in 5 minutes and start routing AI requests intelligen
 npm install -g showdar-router
 ```
 
-**Requirements:** Node.js 20+ ([Installation details](getting-started/installation.md))
+**Requirements:** Node.js 22.23.3+ ([Installation details](getting-started/installation.md))
 
 ### 2. Start
 

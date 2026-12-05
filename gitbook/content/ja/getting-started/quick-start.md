@@ -12,7 +12,7 @@ Showdar Routerを5分で起動し、AIリクエストをインテリジェント
 npm install -g showdar-router
 ```
 
-**要件:** Node.js 20+ ([インストール詳細](getting-started/installation.md))
+**要件:** Node.js 22.23.3+ ([インストール詳細](getting-started/installation.md))
 
 ### 2. 起動
 

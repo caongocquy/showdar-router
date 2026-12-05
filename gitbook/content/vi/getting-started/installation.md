@@ -8,7 +8,7 @@ Hướng dẫn cài đặt chi tiết cho Showdar Router với mẹo troubleshoo
 
 ### Yêu cầu hệ thống
 
-- **Node.js**: Phiên bản 20.0.0 trở lên
+- **Node.js**: Phiên bản 22.23.3 trở lên
 - **npm**: Phiên bản 10.0.0 trở lên (đi kèm Node.js)
 - **OS**: macOS, Linux, Windows (khuyên dùng WSL)
 - **Dung lượng**: ~200MB để cài đặt
@@ -297,8 +297,8 @@ Error: The engine "node" is incompatible with this module
 
 ```bash
 # Using nvm (recommended)
-nvm install 20
-nvm use 20
+nvm install 22
+nvm use 22
 
 # Or download from nodejs.org
 ```

@@ -12,7 +12,7 @@ Pon en marcha Showdar Router en 5 minutos y comienza a enrutar solicitudes de IA
 npm install -g showdar-router
 ```
 
-**Requisitos:** Node.js 20+ ([Detalles de instalación](getting-started/installation.md))
+**Requisitos:** Node.js 22.23.3+ ([Detalles de instalación](getting-started/installation.md))
 
 ### 2. Iniciar
 

@@ -13,7 +13,7 @@ npm install -g showdar-router
 ```
 
 **要求:**
-- Node.js 20 或更高
+- Node.js 22.23.3 或更高
 - npm 9 或更高
 
 ---

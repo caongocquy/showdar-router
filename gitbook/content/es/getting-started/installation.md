@@ -8,7 +8,7 @@ Guía detallada de instalación de Showdar Router con consejos de solución de p
 
 ### Requisitos del sistema
 
-- **Node.js**: Versión 20.0.0 o superior
+- **Node.js**: Versión 22.23.3 o superior
 - **npm**: Versión 10.0.0 o superior (viene con Node.js)
 - **OS**: macOS, Linux, Windows (WSL recomendado)
 - **Espacio en disco**: ~200MB para la instalación
@@ -297,8 +297,8 @@ Error: The engine "node" is incompatible with this module
 
 ```bash
 # Usando nvm (recomendado)
-nvm install 20
-nvm use 20
+nvm install 22
+nvm use 22
 
 # O descargar desde nodejs.org
 ```

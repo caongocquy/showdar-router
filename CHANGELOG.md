@@ -1,3 +1,20 @@
+# Showdar Router v0.8.0
+
+Release candidate. This entry does not indicate publication.
+
+**npm requirement:** Node.js 22.23.3 or later. Upgrade Node.js before
+upgrading via npm from v0.7.0. Homebrew and portable bundles include Node.js.
+
+## Model discovery
+- Add optional context-size filtering to the dashboard's Suggested Models.
+- Add a read-only NVIDIA model catalog view for a selected saved connection. Listing does not establish pricing, free access or quota.
+- Bound catalog downloads and keep failed or oversized responses out of the cache.
+
+## Translator Debug
+- Replace the external Monaco editor with a native plain-text editor. Load, edit, format and copy still work; syntax highlighting and line numbers have been removed.
+
+---
+
 # Showdar Router v0.7.0 (2026-10-25)
 
 Release candidate prepared from router hardening PR #24 and release-readiness

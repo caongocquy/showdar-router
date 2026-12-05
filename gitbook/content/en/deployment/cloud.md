@@ -9,7 +9,7 @@ Deploy Showdar Router on VPS or Docker for remote access and production use.
 ### Prerequisites
 
 - Ubuntu 20.04+ or similar Linux distribution
-- Node.js 20+
+- Node.js 22.23.3+
 - Git
 - Root or sudo access
 
@@ -113,7 +113,7 @@ pm2 monit
 Create a `Dockerfile` in the `app` directory:
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

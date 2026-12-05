@@ -9,7 +9,7 @@
 ### 前置要求
 
 - Ubuntu 20.04+ 或类似 Linux 发行版
-- Node.js 20+
+- Node.js 22.23.3+
 - Git
 - root 或 sudo 权限
 
@@ -113,7 +113,7 @@ pm2 monit
 在 `app` 目录中创建 `Dockerfile`:
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

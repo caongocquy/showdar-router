@@ -1,10 +1,10 @@
 {
   "name": "showdar-router",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Showdar Router web dashboard and AI routing gateway",
   "private": true,
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.23.3"
   },
   "scripts": {
     "dev": "next dev --port 21298",

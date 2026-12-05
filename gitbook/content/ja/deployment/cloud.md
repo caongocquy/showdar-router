@@ -9,7 +9,7 @@
 ### 前提条件
 
 - Ubuntu 20.04+ または同様のLinuxディストリビューション
-- Node.js 20以上
+- Node.js 22.23.3以上
 - Git
 - rootまたはsudoアクセス
 
@@ -113,7 +113,7 @@ pm2 monit
 `app` ディレクトリに `Dockerfile` を作成:
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
