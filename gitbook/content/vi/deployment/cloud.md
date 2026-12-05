@@ -9,7 +9,7 @@ Triển khai Showdar Router trên VPS hoặc Docker để truy cập từ xa và
 ### Yêu cầu
 
 - Ubuntu 20.04+ hoặc distro Linux tương tự
-- Node.js 20+
+- Node.js 22.23.3+
 - Git
 - Quyền root hoặc sudo
 
@@ -113,7 +113,7 @@ pm2 monit
 Tạo `Dockerfile` trong thư mục `app`:
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

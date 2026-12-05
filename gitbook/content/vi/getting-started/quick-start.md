@@ -12,7 +12,7 @@ Khởi chạy Showdar Router trong 5 phút và bắt đầu định tuyến các
 npm install -g showdar-router
 ```
 
-**Yêu cầu:** Node.js 20+ ([Chi tiết cài đặt](getting-started/installation.md))
+**Yêu cầu:** Node.js 22.23.3+ ([Chi tiết cài đặt](getting-started/installation.md))
 
 ### 2. Khởi chạy
 

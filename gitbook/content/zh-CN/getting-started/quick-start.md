@@ -12,7 +12,7 @@
 npm install -g showdar-router
 ```
 
-**要求:** Node.js 20+([安装详情](getting-started/installation.md))
+**要求:** Node.js 22.23.3+([安装详情](getting-started/installation.md))
 
 ### 2. 启动
 

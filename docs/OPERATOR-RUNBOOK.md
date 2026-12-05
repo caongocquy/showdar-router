@@ -12,8 +12,9 @@ tickets, chat, Notion, or Git. The data directory contains credentials.
 
 ## 1. Requirements and defaults
 
-- Node.js 20.9 or newer is required by the repository engine. Node.js 22.5 or
-  newer also enables the built-in `node:sqlite` fallback.
+- Node.js 22.23.3 or later is required for npm installations and source builds.
+  Homebrew and portable bundles include Node.js. The built-in `node:sqlite`
+  fallback is available on the supported Node.js versions.
 - The default port is `21298`.
 - The default data directory is `~/.showdar-router` (Windows:
   `%APPDATA%\showdar-router`). Export it for the commands in this runbook:

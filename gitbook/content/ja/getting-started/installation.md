@@ -8,7 +8,7 @@
 
 ### システム要件
 
-- **Node.js**: バージョン 20.0.0以上
+- **Node.js**: バージョン 22.23.3以上
 - **npm**: バージョン 10.0.0以上 (Node.jsに付属)
 - **OS**: macOS、Linux、Windows (WSL推奨)
 - **ディスク容量**: インストールに約200MB
@@ -297,8 +297,8 @@ Error: The engine "node" is incompatible with this module
 
 ```bash
 # nvmを使用 (推奨)
-nvm install 20
-nvm use 20
+nvm install 22
+nvm use 22
 
 # またはnodejs.orgからダウンロード
 ```

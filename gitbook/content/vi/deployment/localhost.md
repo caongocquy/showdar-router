@@ -13,7 +13,7 @@ npm install -g showdar-router
 ```
 
 **Yêu cầu:**
-- Node.js 20 trở lên
+- Node.js 22.23.3 trở lên
 - npm 9 trở lên
 
 ---

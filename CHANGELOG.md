@@ -2,6 +2,9 @@
 
 Release candidate. This entry does not indicate publication.
 
+**npm requirement:** Node.js 22.23.3 or later. Upgrade Node.js before
+upgrading via npm from v0.7.0. Homebrew and portable bundles include Node.js.
+
 ## Model discovery
 - Add optional context-size filtering to the dashboard's Suggested Models.
 - Add a read-only NVIDIA model catalog view for a selected saved connection. Listing does not establish pricing, free access or quota.

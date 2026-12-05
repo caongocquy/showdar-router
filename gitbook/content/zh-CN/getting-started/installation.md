@@ -8,7 +8,7 @@ Showdar Router 的详细安装指南,附故障排除技巧。
 
 ### 系统要求
 
-- **Node.js**:版本 20.0.0 或更高
+- **Node.js**:版本 22.23.3 或更高
 - **npm**:版本 10.0.0 或更高(随 Node.js 安装)
 - **OS**:macOS、Linux、Windows(推荐 WSL)
 - **磁盘空间**:安装约需 200MB
@@ -297,8 +297,8 @@ Error: The engine "node" is incompatible with this module
 
 ```bash
 # 使用 nvm(推荐)
-nvm install 20
-nvm use 20
+nvm install 22
+nvm use 22
 
 # 或从 nodejs.org 下载
 ```
