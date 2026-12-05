@@ -3,29 +3,17 @@
 import { useState } from "react";
 import { Card, Button } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
-import dynamic from "next/dynamic";
-
-const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 
 // 7 steps matching requestLogger files exactly
 const STEPS = [
-  { id: 1, label: "Client Request",         file: "1_req_client.json",  lang: "json", desc: "Raw request from client" },
-  { id: 2, label: "Source Body",            file: "2_req_source.json",  lang: "json", desc: "After initial conversion" },
-  { id: 3, label: "OpenAI Intermediate",    file: "3_req_openai.json",  lang: "json", desc: "source → openai" },
-  { id: 4, label: "Target Request",         file: "4_req_target.json",  lang: "json", desc: "openai → target + URL + headers" },
-  { id: 5, label: "Provider Response",      file: "5_res_provider.txt", lang: "text", desc: "Raw SSE from provider" },
-  { id: 6, label: "OpenAI Response",        file: "6_res_openai.txt",   lang: "text", desc: "target → openai (response)" },
-  { id: 7, label: "Client Response",        file: "7_res_client.txt",   lang: "text", desc: "Final response to client" },
+  { id: 1, label: "Client Request",         file: "1_req_client.json", desc: "Raw request from client" },
+  { id: 2, label: "Source Body",            file: "2_req_source.json", desc: "After initial conversion" },
+  { id: 3, label: "OpenAI Intermediate",    file: "3_req_openai.json", desc: "source → openai" },
+  { id: 4, label: "Target Request",         file: "4_req_target.json", desc: "openai → target + URL + headers" },
+  { id: 5, label: "Provider Response",      file: "5_res_provider.txt", desc: "Raw SSE from provider" },
+  { id: 6, label: "OpenAI Response",        file: "6_res_openai.txt",   desc: "target → openai (response)" },
+  { id: 7, label: "Client Response",        file: "7_res_client.txt",   desc: "Final response to client" },
 ];
-
-const EDITOR_OPTIONS = {
-  minimap: { enabled: false },
-  fontSize: 12,
-  lineNumbers: "on",
-  scrollBeyondLastLine: false,
-  wordWrap: "on",
-  automaticLayout: true,
-};
 
 export default function TranslatorPage() {
   const [contents, setContents] = useState({});
@@ -260,16 +248,17 @@ export default function TranslatorPage() {
               {isExpanded && (
                 <>
                   <div className="border border-border rounded-lg overflow-hidden">
-                    <Editor
-                      height="400px"
-                      defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
+                    <textarea
+                      aria-label={step.label}
+                      className="block h-[400px] w-full resize-y bg-[#1e1e1e] p-3 font-mono text-xs leading-relaxed text-[#d4d4d4]"
+                      spellCheck={false}
+                      autoCapitalize="off"
                       value={content}
-                      onChange={(v) => {
-                        setContent(step.id, v || "");
-                        if (step.id === 1) detectMeta(v || "");
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setContent(step.id, value);
+                        if (step.id === 1) detectMeta(value);
                       }}
-                      theme="vs-dark"
-                      options={EDITOR_OPTIONS}
                     />
                   </div>
                   <div className="flex gap-2 flex-wrap">

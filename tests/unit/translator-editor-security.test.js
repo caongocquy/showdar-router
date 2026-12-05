@@ -17,22 +17,22 @@ const pagePath = path.join(
 );
 const page = fs.readFileSync(pagePath, "utf8");
 
-// Issue #28: Monaco 0.55.1 ships a vendored DOMPurify that is inside the
-// advisory range, and no Monaco release bundles a patched copy yet. The
-// mitigation is that translator payloads only ever reach the editor as model
-// text in plaintext/JSON modes — never as sanitized HTML.
-describe("translator editor keeps untrusted payloads out of HTML sinks", () => {
-  it("only mounts Monaco in plaintext or JSON mode", () => {
-    expect(page).toContain('step.lang === "text" ? "plaintext" : "json"');
-    expect(page).not.toMatch(/defaultLanguage=\{?["'](?:markdown|html)["']/);
-  });
+const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "package.json"), "utf8"));
 
-  it("passes payloads as editor value, not markup", () => {
+// Keep translator inputs and provider responses in native text controls. The
+// old Monaco loader shipped a separate browser sanitizer from the npm app.
+describe("translator editor keeps untrusted payloads out of HTML sinks", () => {
+  it("uses a labelled text field for each step's payload", () => {
+    expect(page).toContain("<textarea");
+    expect(page).toContain("aria-label={step.label}");
     expect(page).toContain("value={content}");
+    expect(page).toContain("const value = event.target.value;");
     expect(page).not.toMatch(/dangerouslySetInnerHTML|\.innerHTML\s*=/);
   });
 
-  it("does not enable Monaco markdown/HTML features via loader config", () => {
-    expect(page).not.toMatch(/loader\.config|monaco\.languages/);
+  it("does not ship or load the editor or its sanitizer bundle", () => {
+    expect(manifest.dependencies).not.toHaveProperty("monaco-editor");
+    expect(manifest.dependencies).not.toHaveProperty("@monaco-editor/react");
+    expect(page).not.toMatch(/monaco|loader\.config|cdn\.jsdelivr/i);
   });
 });
