@@ -89,6 +89,9 @@ describe("NVIDIA account model catalog", () => {
     expect(page).toContain('providerId === "nvidia" && <NvidiaCatalog');
     expect(catalog).toContain("Listed by NVIDIA");
     expect(catalog).toContain("Account access, pricing, and quota are not verified.");
+    expect(catalog).toContain('href="https://build.nvidia.com/models"');
+    expect(catalog).toContain('target="_blank" rel="noopener noreferrer"');
+    expect(catalog).toContain("Browse NVIDIA's catalog for Free Endpoints");
     expect(catalog).not.toContain("Suggested free models");
     expect(catalog).not.toContain("/api/models/custom");
   });
