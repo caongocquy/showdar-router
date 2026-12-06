@@ -58,6 +58,10 @@ export default function NvidiaCatalog({ connections }) {
     <section className="mb-3 space-y-2" aria-label={translate("Listed by NVIDIA")}>
       <p className="text-sm font-medium text-text-main">{translate("Listed by NVIDIA")}</p>
       <p className="text-xs text-text-muted">{translate("Account access, pricing, and quota are not verified.")}</p>
+      <a href="https://build.nvidia.com/models" target="_blank" rel="noopener noreferrer"
+        className="inline-block text-xs text-primary underline focus-visible:ring-2 focus-visible:ring-primary">
+        {translate("Browse NVIDIA's catalog for Free Endpoints")}
+      </a>
       {connectionId ? (
         <>
           <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
