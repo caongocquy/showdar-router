@@ -1,3 +1,19 @@
+# Showdar Router v0.8.1
+
+Release candidate. This entry does not indicate publication.
+
+**npm requirement:** Node.js 22.23.3 or later. Homebrew and portable bundles include Node.js.
+
+## Model discovery
+- Keep usable suggestions when an upstream catalog has malformed rows, fall back to model IDs for missing or invalid names, and omit invalid context sizes.
+- Report an entirely malformed non-empty catalog as unavailable without caching it; a genuinely empty catalog or one with no qualifying models remains a successful response.
+- Link to NVIDIA's official public catalog, where users can find the Free Endpoint filter. A listing does not establish pricing, free access or quota for a saved connection.
+
+## Known limitation
+- The menu bar icon remains unverified on the previously affected Mac with restricted runtime permissions. This patch does not change tray behavior.
+
+---
+
 # Showdar Router v0.8.0
 
 Release candidate. This entry does not indicate publication.
