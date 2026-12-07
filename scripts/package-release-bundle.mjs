@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { npmInvocation } from "./lib/npm-invocation.mjs";
+import { readPinnedNodeVersion, verifyBundledNodeExecutable } from "./lib/release-node-version.mjs";
 
 function fail(message) {
   console.error(message);
@@ -72,6 +73,11 @@ const platform = process.env.RELEASE_PLATFORM;
 const arch = process.env.RELEASE_ARCH;
 if (!platform || !arch) fail("RELEASE_PLATFORM and RELEASE_ARCH are required");
 
+const pinnedNode = readPinnedNodeVersion(args["node-version-file"]);
+if (process.version !== pinnedNode) {
+  fail(`Packaging Node version mismatch: expected ${pinnedNode}, got ${process.version}`);
+}
+
 const root = process.cwd();
 const releaseRoot = path.join(root, ".release");
 const tempDir = path.join(releaseRoot, "pack");
@@ -124,6 +130,7 @@ const runtimeName = process.platform === "win32" ? "node.exe" : "node";
 const runtimePath = path.join(runtimeDir, runtimeName);
 fs.copyFileSync(process.execPath, runtimePath);
 if (process.platform !== "win32") fs.chmodSync(runtimePath, 0o755);
+verifyBundledNodeExecutable(runtimePath, pinnedNode);
 
 const binDir = path.join(bundleDir, "bin");
 fs.mkdirSync(binDir, { recursive: true });

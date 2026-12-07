@@ -42,10 +42,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 24
+      - name: Set up pinned portable Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .github/bundled-node-version
 
       - name: Install repository dependencies
         run: |
@@ -66,12 +66,12 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
           RELEASE_ARCH: ${{ matrix.arch }}
         run: >-
-          node scripts/package-release-bundle.mjs --tool "showdar-router" --bin-name "showdar-router" --package-name "showdar-router" --package-dir "cli" --entry "cli.js" --version "${{ steps.version.outputs.value }}" --ignore-install-scripts true
+          node scripts/package-release-bundle.mjs --tool "showdar-router" --bin-name "showdar-router" --package-name "showdar-router" --package-dir "cli" --entry "cli.js" --version "${{ steps.version.outputs.value }}" --ignore-install-scripts true --node-version-file ".github/bundled-node-version"
 
       # Authoritative functional smoke, identical to the production release job.
       - name: Functional bundle smoke
         shell: bash
-        run: node scripts/release-bundle-smoke.mjs --bundle .release/bundle --version "${{ steps.version.outputs.value }}"
+        run: node scripts/release-bundle-smoke.mjs --bundle .release/bundle --version "${{ steps.version.outputs.value }}" --node-version-file ".github/bundled-node-version"
 
       - name: Create tar.gz archive
         if: runner.os != 'Windows'
