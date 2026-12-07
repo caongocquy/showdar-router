@@ -77,6 +77,48 @@ describe("provider model discovery", () => {
     ]);
   });
 
+  it("keeps valid suggestions when neighboring rows contain invalid metadata", async () => {
+    const pricing = { prompt: "0", completion: "0" };
+    const openrouter = { architecture: textOutput, pricing };
+    const payloads = {
+      "openrouter.ai": [
+        null,
+        { ...openrouter, id: "  " },
+        { ...openrouter, id: "typed", name: { label: "Typed" }, context_length: true },
+        { ...openrouter, id: "normal", name: "Normal", context_length: "32000" },
+        { ...openrouter, id: "paid", name: 123, pricing: { ...pricing, prompt: "1" } },
+      ],
+      "opencode.ai": [null, { id: 12 }, { id: "valid-free", name: "OpenCode", context_length: "" }],
+      "models.dev": [null, { id: {}, name: ["MiMo"] }, { id: "mimo-v1", name: null, contextLength: "128000" }],
+    };
+    const discovery = createModelDiscovery({ registry, fetchImpl: async url =>
+      jsonResponse({ data: payloads[new URL(url).hostname] }),
+    });
+    await expect(discovery.discover("openrouter")).resolves.toMatchObject({
+      catalogStatus: "ok", data: [{ id: "normal", name: "Normal", contextLength: 32000 }, { id: "typed", name: "typed" }],
+    });
+    await expect(discovery.discover("opencode")).resolves.toMatchObject({
+      catalogStatus: "ok", data: [{ id: "valid-free", name: "OpenCode" }],
+    });
+    await expect(discovery.discover("mimo-free")).resolves.toMatchObject({
+      catalogStatus: "ok", data: [{ id: "mimo-v1", name: "mimo-v1", contextLength: 128000 }],
+    });
+  });
+
+  it("does not cache an entirely malformed catalog as a verified empty result", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ data: [null, { id: 12 }, { id: "  " }] }))
+      .mockResolvedValueOnce(jsonResponse({ data: [{ id: "normal-paid", pricing: { prompt: "1" } }] }));
+    const discovery = createModelDiscovery({ registry, fetchImpl });
+    await expect(discovery.discover("openrouter")).resolves.toMatchObject({
+      data: [], catalogStatus: "unavailable", fetchedAt: null,
+    });
+    await expect(discovery.discover("openrouter")).resolves.toMatchObject({
+      data: [], catalogStatus: "ok",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("resolves the exact registry URL and ignores arbitrary url/type input", async () => {
     const fetchImpl = vi.fn(async (url) => jsonResponse({ data: openRouterModels }));
     const discovery = createModelDiscovery({ registry, fetchImpl });
