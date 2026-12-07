@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -67,5 +69,61 @@ describe("release backfill tooling closure", () => {
     assert.ok(tooling.has("scripts/lib/npm-invocation.mjs"));
     assert.ok(tooling.has("scripts/release-bundle-smoke.mjs"));
     assert.ok(tooling.has("scripts/verify-release-assets.mjs"));
+  });
+});
+
+describe("portable Node release pin", () => {
+  it("both bundle workflows select and verify the same exact Node pin", () => {
+    const pinFile = ".github/bundled-node-version";
+    assert.match(fs.readFileSync(path.join(repoRoot, pinFile), "utf8").trim(), /^24\.\d+\.\d+$/);
+    for (const workflow of ["release-artifacts.yml", "release-artifacts-dryrun.yml"]) {
+      const source = fs.readFileSync(path.join(repoRoot, ".github", "workflows", workflow), "utf8");
+      assert.ok(source.includes(`node-version-file: ${pinFile}`), workflow);
+      assert.equal(source.split(`--node-version-file "${pinFile}"`).length - 1, 2, workflow);
+    }
+    assert.ok(declaredTooling().has(pinFile), "manual backfills also need the version pin");
+  });
+
+  it("rejects a wrong packaging Node before creating any bundle files", () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "router-pin-check-"));
+    try {
+      const requested = process.version === "v24.23.0" ? "24.22.3" : "24.23.0";
+      fs.writeFileSync(path.join(cwd, "version"), requested);
+      const result = spawnSync(process.execPath, [
+        path.join(repoRoot, "scripts", "package-release-bundle.mjs"),
+        "--tool", "fixture", "--bin-name", "fixture", "--package-name", "fixture",
+        "--entry", "cli.js", "--version", "0.0.0", "--node-version-file", "version",
+      ], { cwd, env: { ...process.env, RELEASE_PLATFORM: process.platform, RELEASE_ARCH: process.arch }, encoding: "utf8" });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Packaging Node version mismatch/);
+      assert.equal(fs.existsSync(path.join(cwd, ".release")), false);
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects inconsistent bundle metadata or executable before starting the app", () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "router-smoke-pin-"));
+    try {
+      const runtime = path.join(cwd, "runtime", process.platform === "win32" ? "node.exe" : "node");
+      fs.mkdirSync(path.dirname(runtime), { recursive: true });
+      fs.copyFileSync(process.execPath, runtime);
+      const requested = process.version === "v24.23.0" ? "24.22.3" : "24.23.0";
+      fs.writeFileSync(path.join(cwd, "version"), requested);
+      const command = [
+        path.join(repoRoot, "scripts", "release-bundle-smoke.mjs"),
+        "--bundle", cwd, "--version", "0.0.0", "--node-version-file", "version",
+      ];
+      fs.writeFileSync(path.join(cwd, "RELEASE.json"), JSON.stringify({ node: process.version }));
+      const metadata = spawnSync(process.execPath, command, { cwd, encoding: "utf8" });
+      assert.notEqual(metadata.status, 0);
+      assert.match(metadata.stderr, /Bundled Node metadata mismatch/);
+      fs.writeFileSync(path.join(cwd, "RELEASE.json"), JSON.stringify({ node: `v${requested}` }));
+      const executable = spawnSync(process.execPath, command, { cwd, encoding: "utf8" });
+      assert.equal(executable.status, 1);
+      assert.match(executable.stderr, /Bundled Node executable version mismatch/);
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });

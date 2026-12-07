@@ -98,7 +98,7 @@ jobs:
         shell: bash
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          TOOLING: scripts/package-release-bundle.mjs scripts/lib/npm-invocation.mjs scripts/release-bundle-smoke.mjs scripts/verify-release-assets.mjs
+          TOOLING: .github/bundled-node-version scripts/lib/release-node-version.mjs scripts/package-release-bundle.mjs scripts/lib/npm-invocation.mjs scripts/release-bundle-smoke.mjs scripts/verify-release-assets.mjs
         run: |
           set -euo pipefail
           git fetch origin "$DEFAULT_BRANCH" --depth=1
@@ -113,7 +113,7 @@ jobs:
       - name: Verify required release tooling is present
         shell: bash
         env:
-          TOOLING: scripts/package-release-bundle.mjs scripts/lib/npm-invocation.mjs scripts/release-bundle-smoke.mjs scripts/verify-release-assets.mjs
+          TOOLING: .github/bundled-node-version scripts/lib/release-node-version.mjs scripts/package-release-bundle.mjs scripts/lib/npm-invocation.mjs scripts/release-bundle-smoke.mjs scripts/verify-release-assets.mjs
         run: |
           set -euo pipefail
           missing=0
@@ -125,10 +125,10 @@ jobs:
           done
           [[ "$missing" -eq 0 ]]
 
-      - name: Set up Node.js 24
+      - name: Set up pinned portable Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .github/bundled-node-version
 
       - name: Install repository dependencies
         run: |
@@ -144,7 +144,7 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
           RELEASE_ARCH: ${{ matrix.arch }}
         run: >-
-          node scripts/package-release-bundle.mjs --tool "showdar-router" --bin-name "showdar-router" --package-name "showdar-router" --package-dir "cli" --entry "cli.js" --version "${{ needs.metadata.outputs.version }}" --ignore-install-scripts true
+          node scripts/package-release-bundle.mjs --tool "showdar-router" --bin-name "showdar-router" --package-name "showdar-router" --package-dir "cli" --entry "cli.js" --version "${{ needs.metadata.outputs.version }}" --ignore-install-scripts true --node-version-file ".github/bundled-node-version"
 
       # Same authoritative functional smoke the dry-run workflow runs: bundled
       # runtime --version, bundled server startup, /api/health and /api/version
@@ -154,7 +154,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! node scripts/release-bundle-smoke.mjs --bundle .release/bundle --version "${{ needs.metadata.outputs.version }}"; then
+          if ! node scripts/release-bundle-smoke.mjs --bundle .release/bundle --version "${{ needs.metadata.outputs.version }}" --node-version-file ".github/bundled-node-version"; then
             echo "::error::Functional bundle smoke failed. For workflow_dispatch this means the historical bundle is unsupported by the current smoke tooling; do not treat it as a passing backfill."
             exit 1
           fi

@@ -19,6 +19,7 @@ import { request } from "node:http";
 import { createServer as createProbeServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { readPinnedNodeVersion, verifyBundledNodeExecutable } from "./lib/release-node-version.mjs";
 
 function parseArgs(argv) {
   const values = {};
@@ -48,6 +49,18 @@ if (!fs.existsSync(bundleDir)) {
 
 const isWindows = process.platform === "win32";
 const runtimePath = path.join(bundleDir, "runtime", isWindows ? "node.exe" : "node");
+try {
+  const pinnedNode = readPinnedNodeVersion(args["node-version-file"]);
+  const metadata = JSON.parse(fs.readFileSync(path.join(bundleDir, "RELEASE.json"), "utf8"));
+  if (metadata.node !== pinnedNode) {
+    throw new Error(`Bundled Node metadata mismatch: expected ${pinnedNode}, got ${metadata.node ?? "<missing>"}`);
+  }
+  verifyBundledNodeExecutable(runtimePath, pinnedNode);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
 const packageDir = path.join(bundleDir, "node_modules", "showdar-router");
 const appDir = path.join(packageDir, "app");
 const launcherPath = path.join(bundleDir, "bin", isWindows ? "showdar-router.cmd" : "showdar-router");
