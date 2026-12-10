@@ -7,9 +7,6 @@ Release candidate. This entry does not indicate publication.
 ## Security and packaging
 - Bundle Node.js 24.24.0 in Homebrew and portable distributions, incorporating the upstream Node.js security update. The npm host Node requirement is unchanged.
 
-## Known limitation
-- The menu bar icon remains unverified on the previously affected Mac with restricted runtime permissions. This patch does not change tray behavior.
-
 ---
 
 # Showdar Router v0.8.1
