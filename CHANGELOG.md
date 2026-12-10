@@ -1,3 +1,14 @@
+# Showdar Router v0.8.2
+
+Release candidate. This entry does not indicate publication.
+
+**npm requirement:** Node.js 22.23.3 or later. Homebrew and portable bundles include Node.js.
+
+## Security and packaging
+- Bundle Node.js 24.24.0 in Homebrew and portable distributions, incorporating the upstream Node.js security update. The npm host Node requirement is unchanged.
+
+---
+
 # Showdar Router v0.8.1
 
 Release candidate. This entry does not indicate publication.
