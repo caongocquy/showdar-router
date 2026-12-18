@@ -39,7 +39,8 @@ describe("kimchi registry entry", () => {
   it("exposes the upstream static models", () => {
     const ids = kimchiEntry.models.map((m) => m.id);
     assert.ok(ids.includes("kimi-k2.7"));
-    assert.ok(ids.includes("minimax-m3"));
+    assert.equal(ids[0], "minimax-m3.1-flash");
+    assert.ok(!ids.includes("minimax-m3"));
     assert.ok(ids.includes("nemotron-3-ultra-fp4"));
     assert.ok(ids.length >= 5, `expected >= 5 static models, got ${ids.length}`);
   });
