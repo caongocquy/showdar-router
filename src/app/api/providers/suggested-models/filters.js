@@ -1,11 +1,8 @@
-// Free OpenCode models that don't use the "-free" id suffix
-const KNOWN_FREE_OPENCODE_MODELS = ["big-pickle"];
-
 // Upstream returns "Model is unavailable" for this id (2026-09-02) — re-enable when fixed
 const DEAD_FREE_OPENCODE_MODELS = new Set(["deepseek-v4-flash-free"]);
 
 function contextLength(model) {
-  const raw = model.context_length ?? model.contextLength;
+  const raw = model.context_length ?? model.contextLength ?? model.limit?.context;
   if (typeof raw !== "number" && (typeof raw !== "string" || !/^\d+$/.test(raw.trim()))) return undefined;
   const value = Number(raw);
   return Number.isSafeInteger(value) && value >= 0 ? value : undefined;
@@ -38,6 +35,37 @@ function isFreeOpenRouterChatModel(model) {
     Object.values(pricing).every(isZeroPrice);
 }
 
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+const isAdvertisedPrice = value => (typeof value === "number" && Number.isFinite(value) && value >= 0) ||
+  (typeof value === "string" && /^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value));
+
+export function hasOpenCodeCatalogMetadata(model) {
+  if (!hasCatalogModelId(model) || typeof model.type !== "string" ||
+      !Array.isArray(model.modalities?.output) || model.modalities.output.length === 0 ||
+      !isRecord(model.cost) || Object.keys(model.cost).length === 0) return false;
+  return model.type !== "chat" || (isAdvertisedPrice(model.cost.text?.input?.price) &&
+    isAdvertisedPrice(model.cost.text?.output?.price));
+}
+
+function isFreeOpenCodeChatModel(model) {
+  if (!hasOpenCodeCatalogMetadata(model) || model.type !== "chat" ||
+      model.modalities.output.length !== 1 || model.modalities.output[0] !== "text" ||
+      DEAD_FREE_OPENCODE_MODELS.has(model.id)) return false;
+  // The provider's expanded catalog prices text input/output and optional cache
+  // rates. Other cost dimensions or malformed fields are unverified, not free.
+  const cost = model.cost;
+  const text = cost.text;
+  if (!isRecord(text) || Object.keys(cost).some(key => key !== "text") ||
+      Object.keys(text).some(key => key !== "input" && key !== "output")) return false;
+  const { input, output } = text;
+  return isRecord(input) && isRecord(output) && isZeroPrice(input.price) && isZeroPrice(output.price) &&
+    Object.keys(input).every(key => key === "price" || key === "cache") &&
+    Object.keys(output).every(key => key === "price") &&
+    (input.cache === undefined || (isRecord(input.cache) &&
+      Object.entries(input.cache).every(([key, price]) => (key === "read" || key === "write") && isZeroPrice(price))));
+}
+
 export const FILTERS = {
   "openrouter-free": (models) =>
     models
@@ -48,8 +76,7 @@ export const FILTERS = {
 
   "opencode-free": (models) =>
     models
-      .filter((m) => typeof m?.id === "string" &&
-        (m.id.endsWith("-free") || KNOWN_FREE_OPENCODE_MODELS.includes(m.id)) && !DEAD_FREE_OPENCODE_MODELS.has(m.id))
+      .filter(isFreeOpenCodeChatModel)
       .map(item)
       .filter(Boolean),
 

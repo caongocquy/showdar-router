@@ -1,5 +1,5 @@
 import REGISTRY from "open-sse/providers/registry/index.js";
-import { FILTERS, hasCatalogModelId } from "./filters.js";
+import { FILTERS, hasCatalogModelId, hasOpenCodeCatalogMetadata } from "./filters.js";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const DISCOVERY_TIMEOUT_MS = 10 * 1000;
@@ -82,6 +82,8 @@ export function createModelDiscovery({
       const payload = await readCatalogJson(response, maxBodyBytes);
       const raw = payload?.data ?? payload?.models ?? payload;
       if (!Array.isArray(raw) || (raw.length > 0 && !raw.some(hasCatalogModelId))) return unavailable;
+      // OpenCode temporarily serves ID-only rows when metadata is unavailable.
+      if (config.type === "opencode-free" && raw.length > 0 && !raw.some(hasOpenCodeCatalogMetadata)) return unavailable;
       return { data: filter(raw), catalogStatus: "ok", source, fetchedAt: new Date(now()).toISOString() };
     } catch {
       return unavailable;
