@@ -19,6 +19,7 @@ const registry = [
 ];
 
 const textOutput = { output_modalities: ["text"] };
+const openCodeChat = {type: "chat", modalities: {output: ["text"]}, cost: {text: {input: {price: 0}, output: {price: 0}}}};
 const openRouterModels = [
   { id: "small", name: "Small", context_length: 199999, architecture: textOutput, pricing: { prompt: "0", completion: "0" } },
   { id: "prompt-paid", name: "Prompt paid", context_length: 500000, architecture: textOutput, pricing: { prompt: "0.1", completion: "0" } },
@@ -54,16 +55,33 @@ describe("provider model discovery", () => {
     ])).toEqual([{ id: "verified", name: "verified", contextLength: 1000000 }]);
   });
 
-  it("preserves OpenCode free, special, dead, and optional context metadata", () => {
+  it("uses documented OpenCode catalog type, text price and nested context instead of free suffix", () => {
     expect(FILTERS["opencode-free"]([
-      { id: "foo-free", name: "Foo", context_length: 300000 },
-      { id: "big-pickle", name: "Big Pickle" },
-      { id: "deepseek-v4-flash-free", name: "Dead" },
-      { id: "paid", name: "Paid" },
+      { ...openCodeChat, id: "foo-free", name: "Foo", limit: { context: 300000 } },
+      { ...openCodeChat, id: "big-pickle", name: "Big Pickle" },
+      { ...openCodeChat, id: "zero-price-no-suffix", limit: { context: 64000 } },
+      { ...openCodeChat, id: "deepseek-v4-flash-free", name: "Dead" },
+      { ...openCodeChat, id: "jev-1.13-free", type: "decision", modalities: {output: ["decision"]} },
+      { ...openCodeChat, id: "speech-free", type: "speech", modalities: {output: ["audio"]} },
+      { ...openCodeChat, id: "paid-free", cost: {text: {input: {price: 1}, output: {price: 0}}} },
+      { ...openCodeChat, id: "cache-paid-free", cost: {text: {input: {price: 0, cache: {read: 0.01}}, output: {price: 0}}} },
+      { ...openCodeChat, id: "image-paid-free", cost: {...openCodeChat.cost, image: {input: {price: 0.1}}} },
+      { ...openCodeChat, id: "uncertain-free", cost: {text: {input: {price: 0}, output: {price: null}}} },
+      { id: "legacy-free", name: "Unverified" },
     ])).toEqual([
       { id: "foo-free", name: "Foo", contextLength: 300000 },
       { id: "big-pickle", name: "Big Pickle" },
+      { id: "zero-price-no-suffix", name: "zero-price-no-suffix", contextLength: 64000 },
     ]);
+  });
+
+  it("does not cache a temporarily metadata-less OpenCode model list as verified empty", async () => {
+    const fetchImpl=vi.fn().mockResolvedValueOnce(jsonResponse({data:[{id:"legacy-free"},{...openCodeChat,id:"empty-cost-free",cost:{}},{...openCodeChat,id:"unknown-price-free",cost:{text:{input:{price:0},output:{price:null}}}}]}))
+      .mockResolvedValueOnce(jsonResponse({data:[{...openCodeChat,id:"valid-free",limit:{context:200000}}]}));
+    const discovery=createModelDiscovery({registry,fetchImpl});
+    await expect(discovery.discover("opencode")).resolves.toMatchObject({data:[],catalogStatus:"unavailable",fetchedAt:null});
+    await expect(discovery.discover("opencode")).resolves.toMatchObject({data:[{id:"valid-free",name:"valid-free",contextLength:200000}],catalogStatus:"ok"});
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("keeps MiMo inclusion behavior while normalizing models", () => {
@@ -88,7 +106,7 @@ describe("provider model discovery", () => {
         { ...openrouter, id: "normal", name: "Normal", context_length: "32000" },
         { ...openrouter, id: "paid", name: 123, pricing: { ...pricing, prompt: "1" } },
       ],
-      "opencode.ai": [null, { id: 12 }, { id: "valid-free", name: "OpenCode", context_length: "" }],
+      "opencode.ai": [null, { id: 12 }, { ...openCodeChat, id: "valid-free", name: "OpenCode", context_length: "" }],
       "models.dev": [null, { id: {}, name: ["MiMo"] }, { id: "mimo-v1", name: null, contextLength: "128000" }],
     };
     const discovery = createModelDiscovery({ registry, fetchImpl: async url =>
@@ -344,4 +362,11 @@ describe("provider model discovery", () => {
     expect(page).toContain("Suggested free models:");
     expect(page).not.toContain("Suggested free models (≥200k context):");
   });
+});
+
+it("marks native OpenCode free catalog read-only rather than recommending unsupported Router access", () => {
+ const page=fs.readFileSync("src/app/(dashboard)/dashboard/providers/[id]/page.js","utf8");
+ expect(page).toContain("Free-tier chat is restricted to the native OpenCode client");
+ expect(page).toContain("https://opencode.ai/docs/console/api/inference/");
+ expect(page).toContain('disabled={providerId === "opencode"}');
 });

@@ -1207,6 +1207,13 @@ export default function ProviderDetailPage() {
           </p>
         )}
 
+        {providerId === "opencode" && (
+          <p role="status" className="mt-2 text-xs text-text-muted">
+            Free-tier chat is restricted to the native OpenCode client. Catalog prices do not establish Router access.{" "}
+            <a href="https://opencode.ai/docs/console/api/inference/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Official access policy</a>
+          </p>
+        )}
+
         {/* Suggested models from provider API — show only models not yet added */}
         {suggestedModels.length > 0 && (() => {
           const addedFullModels = new Set([
@@ -1221,7 +1228,7 @@ export default function ProviderDetailPage() {
           const visible = filterSuggestedModelsByContext(notAdded, minSuggestedContext);
           return (
             <div className="w-full mt-2">
-              <p className="text-xs text-text-muted mb-2">Suggested free models:</p>
+              <p className="text-xs text-text-muted mb-2">{providerId === "opencode" ? "OpenCode free chat catalog (native client only):" : "Suggested free models:"}</p>
               <label className="mb-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">
                 {translate("Minimum advertised context")}
                 <select
@@ -1243,13 +1250,14 @@ export default function ProviderDetailPage() {
                 {visible.map((m) => (
                   <button
                     key={m.id}
+                    disabled={providerId === "opencode"}
                     onClick={async () => {
-                      await handleAddCustomModel(m.id, "llm", providerStorageAlias);
+                      if (providerId !== "opencode") await handleAddCustomModel(m.id, "llm", providerStorageAlias);
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 text-xs text-text-muted hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 text-xs text-text-muted hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-70 disabled:cursor-default"
                     title={m.contextLength ? `${m.name} · ${(m.contextLength / 1000).toFixed(0)}k ctx` : m.name}
                   >
-                    <span className="material-symbols-outlined text-[13px]">add</span>
+                    {providerId !== "opencode" && <span className="material-symbols-outlined text-[13px]">add</span>}
                     {m.id.split("/").pop()}
                   </button>
                 ))}
