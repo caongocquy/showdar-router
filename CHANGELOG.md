@@ -1,3 +1,20 @@
+# Showdar Router v0.8.3
+
+Release candidate. This entry does not indicate publication.
+
+**npm requirement:** Node.js 22.23.3 or later. Homebrew and portable bundles include Node.js.
+
+## Provider catalog and routing
+- Replace the retired Kimchi MiniMax M3 fallback with the provider's supported MiniMax M3.1 Flash ID.
+- Use the OpenCode catalog's advertised model type, text pricing and context metadata. Decision models are not chat suggestions, and incomplete pricing data is not treated as verified free. Show the native-OpenCode-only free chat catalog as read-only, with an official access-policy link; existing configurations and routing behavior are unchanged.
+- NVIDIA catalog listings continue to leave per-account pricing and access unverified.
+
+## Security and packaging
+- Pin published Vite 8.2.6 for development, CI and release verification; addresses [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7), which affects network-exposed Vite development servers. This does not imply that Router's Next.js server was exposed through that Vite flaw.
+- Update Vitest to 5.0.3 (including @vitest/mocker) for [GHSA-qxg6-89mg-rqv8](https://github.com/advisories/GHSA-qxg6-89mg-rqv8) and [GHSA-xp26-3454-mjgp](https://github.com/advisories/GHSA-xp26-3454-mjgp). These are development/test tooling fixes.
+
+---
+
 # Showdar Router v0.8.2
 
 Release candidate. This entry does not indicate publication.

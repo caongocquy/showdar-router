@@ -1,6 +1,6 @@
 {
   "name": "showdar-router",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Showdar Router web dashboard and AI routing gateway",
   "private": true,
   "engines": {
@@ -64,6 +64,7 @@
     "jsdom": "^30.1.3",
     "postcss": "^8.5.6",
     "tailwindcss": "^4",
-    "vitest": "5.0.0"
+    "vite": "8.2.6",
+    "vitest": "5.0.3"
   }
 }
